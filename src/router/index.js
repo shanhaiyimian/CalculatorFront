@@ -1,10 +1,6 @@
 import Vue from "vue";
 import VueRouter from "vue-router";
-import FenYing from '../views/FenYing.vue'
-import MingZun from '../views/MingZun.vue'
 import AppBackGround from '@/views/AppBackGround'
-import ChatRoom from '@/views/ChatRoom.vue'
-import KnowledgeManager from '@/views/KnowledgeManager.vue'
 
 Vue.use(VueRouter);
 
@@ -15,20 +11,20 @@ const routes = [
 	},
 	{
 		path:'/fenying',
-		component:FenYing,
+		component:() => import('../views/FenYing.vue'),
 	},
 	{
 		path:'/mingzun',
-		component:MingZun,
+		component:() => import('../views/MingZun.vue'),
 	},
 	// RAG 问答系统新页面
 	{
 		path:'/chat',
-		component:ChatRoom,
+		component:() => import('../views/ChatRoom.vue'),
 	},
 	{
 		path:'/knowledge',
-		component:KnowledgeManager,
+		component:() => import('../views/KnowledgeManager.vue'),
 	},
 ];
 

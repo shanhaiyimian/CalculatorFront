@@ -37,12 +37,6 @@
 
 <script>
 export default {
-	data() {
-		return {
-			job1: "焚影",
-			job2: "明尊"
-		};
-	},
 	computed: {
 		activeMenu() {
 			return this.$route.path

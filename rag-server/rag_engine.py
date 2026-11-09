@@ -8,7 +8,6 @@ import os
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
 
 import chromadb
 from chromadb.config import Settings
@@ -84,13 +83,6 @@ class EmbeddingFunction:
             return self._call_local(texts)
 
     @property
-    def dim(self) -> int:
-        if self._mode == "api":
-            return 1024
-        self._load_local_model()
-        return self._local_model.get_sentence_embedding_dimension()
-
-    @property
     def mode(self) -> str:
         return self._mode
 
@@ -107,7 +99,6 @@ class RAGEngine:
         chat_model: str = "deepseek-chat",
         collection_name: str = "knowledge_base",
     ):
-        self.chroma_path = chroma_path
         self.api_key = api_key
         self.base_url = base_url
         self.chat_model = chat_model
@@ -135,7 +126,7 @@ class RAGEngine:
 
     # -- 文档导入 -----------------------------------------------------------
 
-    def ingest_file(self, file_path: str) -> str:
+    def ingest_file(self, file_path: str) -> tuple[str, int]:
         path = Path(file_path)
         if not path.exists():
             raise FileNotFoundError(f"文件不存在: {file_path}")
@@ -185,7 +176,7 @@ class RAGEngine:
         )
 
         print(f"[RAG] '{path.name}' 导入完成 ({len(chunks)} 片段)")
-        return doc_id
+        return doc_id, len(chunks)
 
     # -- 检索 ---------------------------------------------------------------
 
@@ -285,16 +276,12 @@ class RAGEngine:
                 })
         return docs
 
-    def get_document_chunks(self, doc_id: str) -> list[str]:
-        results = self.collection.get(where={"doc_id": doc_id})
-        return results["documents"] if results["documents"] else []
-
     def delete_document(self, doc_id: str):
         self.collection.delete(where={"doc_id": doc_id})
         self._meta_collection.delete(ids=[doc_id])
 
     def count_documents(self) -> int:
-        return len(self._meta_collection.get()["ids"])
+        return self._meta_collection.count()
 
     # -- 内部工具方法 -------------------------------------------------------
 

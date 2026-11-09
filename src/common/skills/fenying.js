@@ -35,18 +35,20 @@ const mishuChengwu = (c) => 1 + 0.12 + 0.05 * c.chengwu;
 // 日月破 秘籍层：在 mishuChengwu 同层叠加 +0.4 × 溟月度心
 const mishuChengwuRiYue = (c) => mishuChengwu(c) + 0.4 * (c.mingyueduxin || 0);
 
+// 装备固定伤害只受敌方原始内防和通用化劲影响，不吃自身增益或会心。
+const equipmentDamage = (c, value) => value * (1 - c.neifangBase / 100) * (1 - c.huajin / 100);
+
 // ---------- 不会心技能伤害 ----------
 export const normalDamage = {
     绕背驱夜:       (c) => mishuChengwu(c) * COEFS.驱夜断愁 * envMul(c),
-    单体日破:       (c) => mishuChengwuRiYue(c) * 3.327335615780859 * envMul(c, c.huajin日破),
+    单体日破:       (c) => mishuChengwuRiYue(c) * COEFS.日破 * envMul(c, c.huajin日破),
     单体月破:       (c) => mishuChengwuRiYue(c) * 0.5525 * 3 * envMul(c),
     普通诛邪:       (c) => mishuChengwu(c) * 2.707089 * envMul(c),
     三段日月晦:     (c) => 1.265625 * 4 * envMul(c),
-    手大附魔:       (c) => 0.46875 * envMul(c),
-    鞋大附魔:       (c) => 0.52084 * envMul(c),
-    橙戒指:         () => 11250,
-    橙武特效:       (c) => 2 * envMul(c),
-    愿火长燃:       (c) => 2.0 * envMul(c),
+    伤手附魔:       (c) => equipmentDamage(c, 19745),
+    伤鞋附魔:       (c) => equipmentDamage(c, 13164),
+    精简暗器:       (c) => equipmentDamage(c, 14118),
+    黄字精简手:     (c) => equipmentDamage(c, 39429),
     月潮:           (c) => COEFS.月潮 * envMul(c),
     无明缚夜:       (c) => COEFS.无明缚夜 * envMul(c),
     '无明缚夜(斩杀)': (c) => COEFS['无明缚夜(斩杀)'] * envMul(c),
@@ -57,16 +59,15 @@ export const normalDamage = {
 
 // ---------- 会心技能伤害 ----------
 export const critDamage = {
-    绕背驱夜:       (c) => mishuChengwu(c) * COEFS.驱夜断愁 * envMul(c) * critMul(c),
-    单体日破:       (c) => mishuChengwuRiYue(c) * 3.327335615780859 * envMul(c, c.huajin日破) * critMul(c),
-    单体月破:       (c) => mishuChengwuRiYue(c) * 0.5525 * 3 * envMul(c) * critMul(c),
-    普通诛邪:       (c) => mishuChengwu(c) * 2.707089 * envMul(c) * critMul(c),
-    三段日月晦:     (c) => 1.265625 * 4 * envMul(c) * critMul(c),
-    手大附魔:       (c) => 0.46875 * envMul(c) * critMul(c),
-    鞋大附魔:       (c) => 0.52084 * envMul(c) * critMul(c),
-    橙戒指:         () => 11250,
-    橙武特效:       (c) => 2 * envMul(c) * critMul(c),
-    愿火长燃:       (c) => 2.0 * envMul(c) * critMul(c),
+    绕背驱夜:       (c) => normalDamage.绕背驱夜(c) * critMul(c),
+    单体日破:       (c) => normalDamage.单体日破(c) * critMul(c),
+    单体月破:       (c) => normalDamage.单体月破(c) * critMul(c),
+    普通诛邪:       (c) => normalDamage.普通诛邪(c) * critMul(c),
+    三段日月晦:     (c) => normalDamage.三段日月晦(c) * critMul(c),
+    伤手附魔:       normalDamage.伤手附魔,
+    伤鞋附魔:       normalDamage.伤鞋附魔,
+    精简暗器:       normalDamage.精简暗器,
+    黄字精简手:     normalDamage.黄字精简手,
     月潮:           (c) => normalDamage.月潮(c) * critMul(c),
     无明缚夜:       (c) => normalDamage.无明缚夜(c) * critMul(c),
     '无明缚夜(斩杀)': (c) => normalDamage['无明缚夜(斩杀)'](c) * critMul(c),
@@ -85,7 +86,6 @@ export const comboNormalDamage = {
     月破: normalDamage.单体月破,
     诛邪: normalDamage.普通诛邪,
     日斩: normalDamage.日斩,
-    愿火长燃: normalDamage.愿火长燃,
     月潮: normalDamage.月潮,
     无明缚夜: normalDamage.无明缚夜,
     '无明缚夜(斩杀)': normalDamage['无明缚夜(斩杀)'],
@@ -100,7 +100,6 @@ export const comboCritDamage = {
     月破: critDamage.单体月破,
     诛邪: critDamage.普通诛邪,
     日斩: critDamage.日斩,
-    愿火长燃: critDamage.愿火长燃,
     月潮: critDamage.月潮,
     无明缚夜: critDamage.无明缚夜,
     '无明缚夜(斩杀)': critDamage['无明缚夜(斩杀)'],
@@ -111,11 +110,10 @@ export const comboCritDamage = {
 // 按钮 → 单次技能系数（只包含 秘籍+橙武 × 技能倍率，不含面板/破防/减伤）
 export const comboCoefs = {
     驱夜: (c) => mishuChengwu(c) * COEFS.驱夜断愁,
-    日破: (c) => mishuChengwuRiYue(c) * 3.327335615780859,
+    日破: (c) => mishuChengwuRiYue(c) * COEFS.日破,
     月破: (c) => mishuChengwuRiYue(c) * 0.5525 * 3,
     诛邪: (c) => mishuChengwu(c) * 2.707089,
     日斩: () => 1 * 1.25 * 1.25 * 2 * (1 + 0.22) * 1.18540627734375,
-    愿火长燃: () => 2.0,
     月潮: () => COEFS.月潮,
     无明缚夜: () => COEFS.无明缚夜,
     '无明缚夜(斩杀)': () => COEFS['无明缚夜(斩杀)'],
@@ -130,7 +128,6 @@ export const comboTagType = {
     月破: 'info',
     诛邪: 'success',
     日斩: 'warning',
-    愿火长燃: 'warning',
     月潮: 'info',
     无明缚夜: 'danger',
     '无明缚夜(斩杀)': 'danger',
@@ -212,7 +209,7 @@ export function buildCtxFromState(s, extraYuanqi = 0) {
     }
     const yqBonus = bonuses.元气 + n(extraYuanqi);
 
-    // 旧版消耗品布尔开关不再读取；腰坠仍缺少新版数值，不参与计算。
+    // 旧版消耗品布尔开关不再读取。
     const 面板元气 = n(s.元气) + yqBonus;
     const 面板基础攻击 = n(s.基础攻击) + bonuses.基础攻击 + 0.19 * yqBonus;
     // 沿用原页面的增益层：阵法/天地只放大基础攻击，心法额外攻击单独相加。
@@ -229,9 +226,11 @@ export function buildCtxFromState(s, extraYuanqi = 0) {
         + wuJianMod * 5 + 20 * b(s.mingjiaozhen);
     const huixiao = Math.min(300, huixiaoRaw);
 
-    const pofang = (n(s.破防值) + bonuses.破防值 + 0.06 * yqBonus) / 10378.17 * 100;
+    const pofang = (n(s.破防值) + bonuses.破防值 + 0.06 * yqBonus + 931 * b(s.texiaoyaozhui)) / 10378.17 * 100;
 
-    const neifangEff = n(s.内防值) * (1 - 0.55 * b(s.yonghuierming));
+    const neifangValue = n(s.内防值);
+    const neifangBase = Math.min(80, neifangValue / (neifangValue + 10802.88) * 100);
+    const neifangEff = neifangValue * (1 - 0.55 * b(s.yonghuierming));
     const neifang = Math.min(80, neifangEff / (neifangEff + 10802.88) * 100);
 
     const baseHuajin = s.敌方基础化劲 === false ? 0 : 9.9609375;
@@ -249,7 +248,7 @@ export function buildCtxFromState(s, extraYuanqi = 0) {
     return {
         // 面板展示用
         面板元气, 面板基础攻击, 面板攻击, huixin, huixiao, pofang,
-        neifang, huajin, huajin日破, yujin, yuxiao,
+        neifang, neifangBase, huajin, huajin日破, yujin, yuxiao,
         // 伤害公式所需
         无间影狱: s.无间影狱 == null ? 1.1 : n(s.无间影狱),
         chengwu: b(s.chengwu),

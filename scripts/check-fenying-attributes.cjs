@@ -31,6 +31,7 @@ async function main() {
     near(panel.huixiao, 185, 'critical effect includes base 175%');
     near(panel.pofang, 10, 'overcome at level 50');
     near(panel.neifang, 50, 'nonlinear defense at level 50');
+    near(panel.neifangBase, 50, 'equipment uses raw target defense');
     near(panel.huajin, 59.9609375, 'nonlinear toughness plus innate reduction');
     near(panel.yujin, 10, 'critical resistance at level 50');
     near(panel.yuxiao, 1902.582 / 9422.82 * 100, 'critical damage resistance');
@@ -52,7 +53,7 @@ async function main() {
 
     const retiredBuffs = {
         紫元气小吃: true, 紫元气小药: true, 紫元气酒: true, 紫攻击小药: true,
-        紫攻击小吃: true, 紫武器附魔: true, 紫攻击创意: true, texiaoyaozhui: true,
+        紫攻击小吃: true, 紫武器附魔: true, 紫攻击创意: true,
     };
     assert.deepEqual(buildCtxFromState({ ...naked, ...retiredBuffs }), panel, 'retired fixed-value buffs must be ignored');
     const emptyConsumables = { food: '', medicine: '', weapon: '', wine: '', cooking: '', banquet: '', perfume: '' };
@@ -96,6 +97,30 @@ async function main() {
         wine: 'wine-yuanqi-92', cooking: 'cooking-attack-156', banquet: 'banquet-yuanqi-179', perfume: 'perfume-critical-16',
     };
     const buffedPanel = buildCtxFromState({ ...naked, consumables: selectedConsumables });
+    for (const state of [naked, { ...naked, consumables: selectedConsumables, mingjiaozhen: true }]) {
+        const baseline = buildCtxFromState(state);
+        const pendant = buildCtxFromState({ ...state, texiaoyaozhui: true });
+        near(pendant.pofang - baseline.pofang, 931 / 10378.17 * 100, 'pendant adds 931 rating with or without other buffs');
+        assert.deepEqual({ ...pendant, pofang: baseline.pofang }, baseline, 'pendant only changes overcome');
+        assert.deepEqual(buildCtxFromState({ ...state, texiaoyaozhui: false }), baseline, 'disabling pendant restores all stats');
+    }
+    const equipmentDamage = { 伤手附魔: 19745, 伤鞋附魔: 13164, 精简暗器: 14118, 黄字精简手: 39429 };
+    const unprotected = buildCtxFromState({ ...zero, 敌方基础化劲: false });
+    const defendedState = { ...naked, 敌方基础化劲: false };
+    const equipmentContexts = [{}, { 元气: 20000, 基础攻击: 30000, 会心值: 40000, 会效值: 50000, 破防值: 60000 },
+        { consumables: selectedConsumables }, { mingjiaozhen: true, tiandi: true, chengwu: true, 无间影狱: 1 },
+        { yonghuierming: true, youyinChenJi: true, mingyueduxin: true, wumingyingfu: true, jimieJiehui: true, texiaoyaozhui: true },
+        { 御劲: 10000, shengyong: true, zhanlong: true, yijifuhuodian: true, erjifuhuodian: true }];
+    for (const [key, baseDamage] of Object.entries(equipmentDamage)) {
+        for (const damage of [skills.normalDamage[key], skills.critDamage[key]]) {
+            assert.equal(damage(unprotected), baseDamage, key + ' unmitigated fixed damage');
+            for (const changes of equipmentContexts) {
+                near(damage(buildCtxFromState({ ...defendedState, ...changes })), baseDamage * 0.5 * 0.5,
+                    key + ' only raw internal defense and common toughness apply');
+            }
+            near(damage(panel), baseDamage * 0.5 * (1 - 0.599609375), key + ' includes innate target toughness');
+        }
+    }
     near(buffedPanel.面板元气, 1271, 'wine and banquet add 92 + 179 yuanqi');
     near(buffedPanel.面板基础攻击, 5500.49, 'food, weapon, cooking, wine and banquet stack across groups');
     near(buffedPanel.面板攻击, 6288.51, 'wine and banquet add both innate and specialization attack');
@@ -109,7 +134,7 @@ async function main() {
         assert.deepEqual(buildCtxFromState(input), buildCtxFromState(zero), `invalid input ${String(invalid)} becomes zero`);
     }
     const capped = buildCtxFromState({ ...zero, ...Object.fromEntries(fields.map((key) => [key, 1e9])) });
-    for (const [key, limit] of [['huixin', 100], ['huixiao', 300], ['neifang', 80], ['huajin', 80], ['yujin', 100], ['yuxiao', 40]]) {
+    for (const [key, limit] of [['huixin', 100], ['huixiao', 300], ['neifang', 80], ['neifangBase', 80], ['huajin', 80], ['yujin', 100], ['yuxiao', 40]]) {
         near(capped[key], limit, `${key} retained cap`);
     }
     // Use the actual Vue component's computed properties without mounting a DOM/chart.
@@ -122,12 +147,14 @@ async function main() {
     const componentModule = { exports: {} };
     const imports = (name) => {
         if (name === '@/common/skills/fenying') return skills;
-        if (name === 'echarts') return {};
+        if (name === 'echarts/core') return { use() {} };
+        if (['echarts/charts', 'echarts/components', 'echarts/renderers'].includes(name)) return {};
         throw new Error(`Unexpected component import: ${name}`);
     };
     new Function('require', 'module', 'exports', code)(imports, componentModule, componentModule.exports);
     const view = new Vue(componentModule.exports.default);
     assert.equal(view.statsReady, true, 'default attributes are ready for calculation');
+    assert.equal(view.texiaoyaozhui, false, 'pendant starts disabled');
     const defaults = Object.fromEntries(fields.map((field) => [field, view[field]]));
     const defaultPanel = { ...view.ctx };
     for (const [stat, expected] of [['面板元气', defaults.元气], ['面板基础攻击', defaults.基础攻击],
@@ -207,6 +234,11 @@ async function main() {
     assert.equal(view.damageTableData.find((row) => row.name === '单体日破').normal,
         skills.normalDamage.单体日破(buffedPanel).toFixed(0), 'skill table receives consumable damage');
     checkCurrentGains('all consumables active');
+    view.texiaoyaozhui = true;
+    near(view.ctx.pofang - buffedPanel.pofang, 931 / 10378.17 * 100, 'component pendant stacks with selected consumables');
+    assert.notEqual(view.referenceExpectedDamage, skills.expectedDamage(buffedPanel).toFixed(0), 'pendant affects ordinary skill damage');
+    view.texiaoyaozhui = false;
+    assert.deepEqual(view.ctx, buffedPanel, 'turning pendant off restores the component context');
     Object.assign(view, { mingjiaozhen: true, youyinChenJi: true, mingyueduxin: true, chengwu: true });
     checkCurrentGains('consumables, formation, talents and weapon effect active');
     assert.notEqual(view.referenceExpectedDamage, skills.expectedDamage(buffedPanel).toFixed(0), 'selected non-consumable buffs affect the reference');
@@ -281,13 +313,35 @@ async function main() {
                 Math.round(getter(skill) * mult), `${skill} normal/critical aggregate uses Jimie multiplier`);
         }
     }
-    near(view.comboCoefData.find((row) => row.name === '愿火长燃').subtotal,
-        3 * skills.comboCoefs['愿火长燃'](view.ctx), 'orange-weapon extra coefficient is not amplified');
-    for (const getter of [view.getSkillDamage, view.getSkillDamageCrit]) {
-        near(view.aggregate(getter).damageData.find((row) => row.name === '愿火长燃').value,
-            3 * getter('愿火长燃'), 'orange-weapon extra damage is not amplified');
+    for (const removed of ['橙武特效', '愿火长燃']) {
+        for (const map of [skills.normalDamage, skills.critDamage, skills.comboNormalDamage,
+            skills.comboCritDamage, skills.comboCoefs, skills.comboTagType]) {
+            assert.equal(map[removed], undefined, removed + ' has no damage or coefficient mapping');
+        }
+        assert.ok(!view.comboButtons.includes(removed), removed + ' has no sequence button');
+        assert.ok(!view.damageTableData.some((row) => row.name.includes(removed)), removed + ' has no damage row');
     }
-    view.updateChart = () => {}; // No chart/DOM is mounted in this component check.
+    view.jiNengXuLie = ['驱夜', '日破', '月破', '日破', '诛邪', '月潮'];
+    const selectedSkills = [...new Set(view.jiNengXuLie)];
+    for (const chengwu of [false, true]) {
+        view.chengwu = chengwu;
+        assert.equal(view.totalCount, view.jiNengXuLie.length, 'orange weapon adds no extra casts');
+        assert.deepEqual(view.comboCoefData.map((row) => row.name), selectedSkills, 'coefficients only contain selected skills');
+        near(view.totalCoef, view.sequenceCasts.reduce((sum, { skill, mult }) => sum + skills.comboCoefs[skill](view.ctx) * mult, 0),
+            'coefficient total only contains selected casts');
+        for (const getter of [view.getSkillDamage, view.getSkillDamageCrit]) {
+            const result = view.aggregate(getter);
+            assert.deepEqual(result.damageData.map((row) => row.name), selectedSkills, 'damage only contains selected skills');
+            assert.equal(result.total, view.sequenceCasts.reduce((sum, { skill, mult }) => sum + Math.round(getter(skill) * mult), 0),
+                'orange weapon adds no extra damage packets');
+        }
+    }
+    const orangeCtx = buildCtxFromState({ ...naked, chengwu: true });
+    for (const key of ['绕背驱夜', '单体日破', '单体月破', '普通诛邪']) {
+        for (const damage of [skills.normalDamage[key], skills.critDamage[key]]) {
+            near(damage(orangeCtx), damage(panel) * 1.17 / 1.12, key + ' retains the independent orange-weapon skill bonus');
+        }
+    }
     view.clearJiNengXuLie();
     checkMultipliers([], 'clear sequence');
     view.pushJiNengXuLie('月破');
@@ -372,12 +426,63 @@ async function main() {
         view.pushJiNengXuLie(variant);
         assert.deepEqual([...view.jiNengXuLie], ['月潮', '月破']);
     }
+    // Keep formula special cases and fixed pre-refactor values covered.
+    for (const key of Object.keys(skills.normalDamage).filter((key) => key !== '日斩' && !(key in equipmentDamage))) {
+        near(skills.critDamage[key](panel), skills.normalDamage[key](panel) * skills.critMul(panel), key + ' critical multiplier');
+    }
+    for (const key of ['手大附魔', '鞋大附魔', '橙戒指']) {
+        assert.equal(skills.normalDamage[key], undefined, key + ' old formula removed');
+        assert.equal(skills.critDamage[key], undefined, key + ' old critical formula removed');
+        assert.ok(!view.damageTableData.some((row) => row.name === key), key + ' old row removed');
+    }
+    for (const key of Object.keys(equipmentDamage)) {
+        const row = view.damageTableData.find((item) => item.name === key);
+        assert.ok(row, key + ' has a visible damage row');
+        assert.equal(row.normal, skills.normalDamage[key](view.ctx).toFixed(0), key + ' row uses current target mitigation');
+        assert.equal(row.crit, row.normal, key + ' has no critical bonus');
+    }
+    near(skills.critDamage.日斩(panel), (skills.normalDamage.日斩(panel) + 1.18540627734375 * skills.envMul(panel)) * skills.critMul(panel), 'Rizhan retains its extra critical damage');
+    const mingzunSource = fs.readFileSync(path.join(__dirname, '../src/common/skills/mingzun.js'), 'utf8');
+    const mingzun = await import('data:text/javascript;base64,' + Buffer.from(mingzunSource).toString('base64'));
+    assert.equal(mingzun.normalDamage.橙戒指, undefined, 'Mingzun orange ring normal damage removed');
+    assert.equal(mingzun.critDamage.橙戒指, undefined, 'Mingzun orange ring critical damage removed');
+    const mingzunCtx = { 面板攻击: 1000, 武器伤害: 100, pofang: 10, waifang: 20, huajin: 30, huixiao: 200, yuxiao: 10,
+        chengwu: 1, tiexuedajiangjun: 1, zhuyijipo: 1, shengyong: 0, zhanlong: 0, yijifuhuodian: 0, erjifuhuodian: 0 };
+    for (const [key, expected] of Object.entries({ 夺魄箭: 5838.5790296064015, 单隐追: 12821.26404906547,
+        双隐追: 17311.82031248947, 手大附魔: 669.41028, 鞋大附魔: 823.0252800000001 })) {
+        near(mingzun.critDamage[key](mingzunCtx), expected, key + ' pre-refactor damage');
+    }
+    // Exercise Vue watcher updates without a browser canvas.
+    let normalOption, critOption, updates = 0;
+    view.chart = { setOption(option) { normalOption = option; updates++; }, dispose() {} };
+    view.chartCrit = { setOption(option) { critOption = option; }, dispose() {} };
+    view.jiNengXuLie = ['驱夜', '日破', '月破'];
+    view.lianzhaoDialog = true;
+    await Vue.nextTick();
+    await Vue.nextTick();
+    assert.ok(normalOption && critOption, 'opening the dialog initializes both charts');
+    for (const change of [() => view.pushJiNengXuLie('日破'), () => view.jiNengXuLie.splice(0, 1),
+        () => { view.chengwu = !view.chengwu; }, () => { view.jimieJiehui = !view.jimieJiehui; },
+        () => { view.基础攻击 += 100; }, () => { view.mingyueduxin = !view.mingyueduxin; },
+        () => { view.texiaoyaozhui = true; }, () => { view.texiaoyaozhui = false; }, () => view.clearJiNengXuLie()]) {
+        const previousUpdates = updates;
+        change();
+        await Vue.nextTick();
+        assert.ok(updates > previousUpdates, 'sequence, stats and buffs refresh the chart automatically');
+        for (const [option, summary] of [[normalOption, view.chartData.normal], [critOption, view.chartData.crit]]) {
+            assert.deepEqual(option.series[0].data, summary.damageData, 'chart slices match the displayed summary');
+            assert.equal(option.series[0].data.reduce((sum, item) => sum + item.value, 0), summary.total);
+        }
+    }
     view.$destroy();
     console.log('PASS: fixed level-50 conversions, naked inputs, yuanqi gains, formation, retired buffs, invalid inputs and caps.');
     console.log('PASS: default panel, fixed day-skill reference, current buffs, raw numeric gain ranking, cleared-input gating and critical cap.');
     console.log('PASS: 17 consumables in 7 groups, wine/banquet conversions, food/cooking/perfume exclusivity, clear and buffed damage/stat gains.');
     console.log('PASS: Jimie stack builders, sun/moon bonuses, eight-stack cap, toggle, deletion/reset and coefficient/damage aggregation.');
+    console.log('PASS: orange weapon keeps its skill bonus but adds no extra mappings, rows, casts, coefficients or damage packets.');
     console.log('PASS: added skill coefficients, damage mappings, renamed labels, exclusive variants, repeatable skills and Wuming toggle cleanup.');
+    console.log('PASS: critical damage special cases, fixed Mingzun results, and reactive chart totals/slices for sequence, stats and buff changes.');
+    console.log('PASS: pendant +931 rating, four fixed equipment damages with only raw defense/toughness, visible rows and orange-ring removal.');
 }
 
 main().catch((error) => {

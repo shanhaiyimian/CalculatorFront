@@ -28,9 +28,5 @@
     "prettier": "^2.4.1",
     "vue-template-compiler": "^2.6.14"
   },
-  "description": "## Project setup ``` npm install ```",
-  "main": ".eslintrc.js",
-  "keywords": [],
-  "author": "",
   "license": "ISC"
 }

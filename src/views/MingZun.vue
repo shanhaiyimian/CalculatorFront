@@ -72,7 +72,7 @@
                     夺魄箭：<span>{{duopo()}}</span><br>
                     手大附魔：<span>{{shoudafumo()}}</span><br>
                     鞋大附魔：<span>{{xiedafumo()}}</span><br>
-                    橙戒指：<span>{{chengjiezhi()}}</span><hr>
+                    <hr>
 
                     技能会心伤害: <br>
                     夺魄箭：<span>{{huixinduopo()}}</span><br>
@@ -81,7 +81,7 @@
                     百里追魂：<span>{{bailizhuihun()}}</span><br>
                     手大附魔：<span>{{huixinshoudafumo()}}</span><br>
                     鞋大附魔：<span>{{huixinxiedafumo()}}</span><br>
-                    橙戒指：<span>{{huixinchengjiezhi()}}</span><hr>
+                    <hr>
                     <span slot="footer" class="dialog-footer"></span>
                 </el-dialog>
                 <el-dialog
@@ -246,7 +246,6 @@
             duopo()              { return normalDamage.夺魄箭(this.ctx).toFixed(0); },
             shoudafumo()         { return normalDamage.手大附魔(this.ctx).toFixed(0); },
             xiedafumo()          { return normalDamage.鞋大附魔(this.ctx).toFixed(0); },
-            chengjiezhi()        { return normalDamage.橙戒指(this.ctx).toFixed(0); },
 
             huixinduopo()        { return critDamage.夺魄箭(this.ctx).toFixed(0); },
             danyinzhui()         { return critDamage.单隐追(this.ctx).toFixed(0); },
@@ -254,7 +253,6 @@
             bailizhuihun()       { return critDamage.百里追魂(this.ctx).toFixed(0); },
             huixinshoudafumo()   { return critDamage.手大附魔(this.ctx).toFixed(0); },
             huixinxiedafumo()    { return critDamage.鞋大附魔(this.ctx).toFixed(0); },
-            huixinchengjiezhi()  { return critDamage.橙戒指(this.ctx).toFixed(0); },
         },
     }
 </script>
@@ -272,5 +270,4 @@
 .el-row { margin-bottom: 20px; }
 .el-col { border-radius: 4px; }
 .grid-content { border-radius: 4px; min-height: 36px; }
-.row-bg { padding: 10px 0; }
 </style>

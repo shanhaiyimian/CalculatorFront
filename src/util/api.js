@@ -137,30 +137,3 @@ export async function healthCheck() {
     return { status: 'offline' }
   }
 }
-
-/**
- * 流式聊天（SSE 模式，打字机效果）
- * 如果后端支持 SSE 可以使用，当前后端暂不支持
- */
-export async function chatStream(question, onChunk, onDone, onError) {
-  try {
-    const res = await fetch(`${API_BASE}/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, stream: true }),
-    })
-    if (!res.ok) throw new Error(`请求失败 (${res.status})`)
-
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) { onDone(); break }
-      const text = decoder.decode(value, { stream: true })
-      onChunk(text)
-    }
-  } catch (err) {
-    onError(err)
-  }
-}

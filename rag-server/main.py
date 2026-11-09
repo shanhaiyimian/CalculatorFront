@@ -4,7 +4,6 @@ RAG 问答系统 - FastAPI 服务入口
 """
 
 import os
-import uuid
 from pathlib import Path
 from typing import Optional
 from contextlib import asynccontextmanager
@@ -108,14 +107,14 @@ async def upload_file(file: UploadFile = File(...)):
     file_path.write_bytes(content)
 
     try:
-        doc_id = rag_engine.ingest_file(str(file_path))
+        doc_id, chunks = rag_engine.ingest_file(str(file_path))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"导入失败: {e}")
 
     return {
         "message": f"文件 {file.filename} 导入成功",
         "doc_id": doc_id,
-        "chunks": len(rag_engine.get_document_chunks(doc_id)) if doc_id else 0,
+        "chunks": chunks,
     }
 
 

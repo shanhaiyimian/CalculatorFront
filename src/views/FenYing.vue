@@ -107,8 +107,8 @@
                     <div class="buff-group">
                         <div class="buff-group-title"><i class="el-icon-medal"></i> 装备 / 特效</div>
                         <el-checkbox v-model="mingjiaozhen" label="明教阵眼" size="mini" border></el-checkbox>
-                        <el-checkbox v-model="texiaoyaozhui" label="特效腰坠（待更新）" size="mini" border disabled></el-checkbox>
-                        <el-checkbox v-model="chengwu" label="橙武特效" size="mini" border></el-checkbox>
+                        <el-checkbox v-model="texiaoyaozhui" label="特效腰坠（+931破防值）" size="mini" border></el-checkbox>
+                        <el-checkbox v-model="chengwu" label="橙武技能加成" size="mini" border></el-checkbox>
                     </div>
                 </el-card>
 
@@ -138,6 +138,7 @@
                     width="58%"
                     custom-class="mj-dialog"
                     center>
+                    <p class="input-note">四项装备固定伤害仅扣除敌方内防和化劲，不受自身增益或会心影响，两列数值相同。</p>
                     <el-table :data="damageTableData" stripe size="small" style="width:100%" :header-cell-style="{background:'#f5ede0',color:'#5a1a1a',fontWeight:'bold'}">
                         <el-table-column prop="name" label="技能" min-width="140"/>
                         <el-table-column label="不会心伤害" min-width="140" align="right">
@@ -180,7 +181,7 @@
                                 closable
                                 effect="dark"
                                 :type="tagType(d)"
-                                @close="jiNengXuLie.splice(index,1); updateChart();"
+                                @close="jiNengXuLie.splice(index,1)"
                                 class="seq-tag">
                                 {{ index + 1 }}. {{ d }}
                             </el-tag>
@@ -224,13 +225,13 @@
                         <el-row :gutter="16">
                             <el-col :span="12">
                                 <div class="chart-wrap">
-                                    <div class="chart-title non-crit">全不会心 · 总伤害 <b>{{ totalNormal }}</b></div>
+                                    <div class="chart-title non-crit">全不会心 · 总伤害 <b>{{ chartData.normal.total }}</b></div>
                                     <div ref="chartRef" style="width:100%;height:380px;"></div>
                                 </div>
                             </el-col>
                             <el-col :span="12">
                                 <div class="chart-wrap">
-                                    <div class="chart-title crit">全会心 · 总伤害 <b>{{ totalCrit }}</b></div>
+                                    <div class="chart-title crit">全会心 · 总伤害 <b>{{ chartData.crit.total }}</b></div>
                                     <div ref="chartCritRef" style="width:100%;height:380px;"></div>
                                 </div>
                             </el-col>
@@ -295,7 +296,10 @@
 </template>
 
 <script>
-    import * as echarts from 'echarts';
+    import * as echarts from 'echarts/core';
+    import { PieChart } from 'echarts/charts';
+    import { TitleComponent, TooltipComponent, LegendComponent } from 'echarts/components';
+    import { CanvasRenderer } from 'echarts/renderers';
     import {
         normalDamage,
         critDamage,
@@ -308,6 +312,8 @@
         expectedDamage,
         consumableGroups,
     } from '@/common/skills/fenying';
+
+    echarts.use([PieChart, TitleComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 
     const exclusiveSkills = {
         无明缚夜: '无明缚夜(斩杀)',
@@ -322,8 +328,6 @@
                 jiNengXuLie: [],
                 chart: null,
                 chartCrit: null,
-                totalNormal: 0,
-                totalCrit: 0,
                 无间影狱: 1.1,
                 // 默认无增益面板，可按实际装备修改。
                 元气: 2779,
@@ -337,9 +341,6 @@
                 内防值: 1200,
                 敌方基础化劲: true,
                 //增益开关
-                jingtitiandi: 1,
-                mingguanghengzhao: false,
-                xuanxiangzhuming: true,
                 tiandi: false,
                 chengwu: false,
                 consumableGroups,
@@ -406,8 +407,10 @@
                     { name: '单体月破',           normal: f(normalDamage.单体月破(c)),     crit: f(critDamage.单体月破(c)) },
                     { name: '普通诛邪',           normal: f(normalDamage.普通诛邪(c)),     crit: f(critDamage.普通诛邪(c)) },
                     { name: '3段日月晦总伤害',    normal: f(normalDamage.三段日月晦(c)),   crit: f(critDamage.三段日月晦(c)) },
-                    { name: '橙戒指',             normal: f(normalDamage.橙戒指(c)),       crit: f(critDamage.橙戒指(c)) },
-                    { name: '橙武特效单次伤害',   normal: f(normalDamage.橙武特效(c)),     crit: f(critDamage.橙武特效(c)) },
+                    { name: '伤手附魔',           normal: f(normalDamage.伤手附魔(c)),     crit: f(critDamage.伤手附魔(c)) },
+                    { name: '伤鞋附魔',           normal: f(normalDamage.伤鞋附魔(c)),     crit: f(critDamage.伤鞋附魔(c)) },
+                    { name: '精简暗器',           normal: f(normalDamage.精简暗器(c)),     crit: f(critDamage.精简暗器(c)) },
+                    { name: '黄字精简手',         normal: f(normalDamage.黄字精简手(c)),   crit: f(critDamage.黄字精简手(c)) },
                     { name: '无明缚夜',           normal: f(normalDamage.无明缚夜(c)),     crit: f(critDamage.无明缚夜(c)) },
                     { name: '无明缚夜(斩杀)',     normal: f(normalDamage['无明缚夜(斩杀)'](c)), crit: f(critDamage['无明缚夜(斩杀)'](c)) },
                     { name: '月潮',             normal: f(normalDamage.月潮(c)),         crit: f(critDamage.月潮(c)) },
@@ -418,18 +421,12 @@
             comboCoefData() {
                 const c = this.ctx;
                 const map = {};
-                const addCast = (skill, baseCoef, mult) => {
+                this.sequenceCasts.forEach(({ skill, mult }) => {
                     if (!map[skill]) {
                         map[skill] = { name: skill, count: 0, subtotal: 0 };
                     }
                     map[skill].count += 1;
-                    map[skill].subtotal += baseCoef * mult;
-                };
-                this.sequenceCasts.forEach(({ skill, mult }) => {
-                    addCast(skill, comboCoefs[skill](c), mult);
-                    if (this.chengwu && !this.yuanhuoExempt(skill)) {
-                        addCast('愿火长燃', comboCoefs['愿火长燃'](c), 1);
-                    }
+                    map[skill].subtotal += comboCoefs[skill](c) * mult;
                 });
                 // 单次系数取该技能在序列中的实际平均值（含寂灭加成）
                 return Object.values(map).map((r) => ({
@@ -444,6 +441,12 @@
             },
             totalCount() {
                 return this.comboCoefData.reduce((s, r) => s + r.count, 0);
+            },
+            chartData() {
+                return {
+                    normal: this.aggregate(this.getSkillDamage),
+                    crit: this.aggregate(this.getSkillDamageCrit),
+                };
             },
             // 属性收益：固定以当前增益下的日破期望伤害做有限差分，按原始收益降序显示。
             statGains() {
@@ -480,9 +483,6 @@
             tagType(skill) {
                 return comboTagType[skill] || '';
             },
-            yuanhuoExempt(skill) {
-                return skill === '诛邪' || skill === '无明缚夜' || skill === '无明缚夜(斩杀)';
-            },
             isComboBtnDisabled(btn) {
                 if (!this.comboButtons.includes(btn)) return true;
                 if (this.jiNengXuLie.includes(exclusiveSkills[btn])) return true;
@@ -494,11 +494,9 @@
             pushJiNengXuLie(x) {
                 if (this.isComboBtnDisabled(x)) return;
                 this.jiNengXuLie.push(x);
-                this.updateChart();
             },
             clearJiNengXuLie() {
                 this.jiNengXuLie = [];
-                this.updateChart();
             },
             getSkillDamage(skill) {
                 return parseInt(comboNormalDamage[skill](this.ctx));
@@ -528,19 +526,14 @@
             aggregate(dataGetter) {
                 const damageData = [];
                 let total = 0;
-                const addData = (name, damage) => {
+                this.sequenceCasts.forEach(({ skill, mult }) => {
+                    const damage = Math.round(dataGetter(skill) * mult);
                     total += damage;
-                    const existing = damageData.find((item) => item.name === name);
+                    const existing = damageData.find((item) => item.name === skill);
                     if (existing) {
                         existing.value += damage;
                     } else {
-                        damageData.push({ name, value: damage });
-                    }
-                };
-                this.sequenceCasts.forEach(({ skill, mult }) => {
-                    addData(skill, Math.round(dataGetter(skill) * mult));
-                    if (this.chengwu && !this.yuanhuoExempt(skill)) {
-                        addData('愿火长燃', dataGetter('愿火长燃'));
+                        damageData.push({ name: skill, value: damage });
                     }
                 });
                 return { damageData, total };
@@ -550,10 +543,7 @@
                     this.initChart();
                     return;
                 }
-                const normal = this.aggregate(this.getSkillDamage);
-                const crit = this.aggregate(this.getSkillDamageCrit);
-                this.totalNormal = normal.total;
-                this.totalCrit = crit.total;
+                const { normal, crit } = this.chartData;
                 this.chart.setOption(
                     this.buildPieOption('全不会心伤害占比', normal.damageData,
                         ['#7f8c8d', '#95a5a6', '#bdc3c7', '#34495e', '#5d6d7e', '#85929e']),
@@ -581,7 +571,7 @@
             lianzhaoDialog(newVal) {
                 if (newVal) this.$nextTick(() => this.initChart());
             },
-            ctx() {
+            chartData() {
                 if (this.lianzhaoDialog) this.updateChart();
             },
             wumingyingfu(val) {
@@ -589,15 +579,10 @@
                     this.mingyueduxin = false;
                 } else {
                     this.jiNengXuLie = this.jiNengXuLie.filter((skill) => skill !== '无明缚夜' && skill !== '无明缚夜(斩杀)');
-                    if (this.lianzhaoDialog) this.updateChart();
                 }
             },
             mingyueduxin(val) {
                 if (val) this.wumingyingfu = false;
-                if (this.lianzhaoDialog) this.updateChart();
-            },
-            jimieJiehui() {
-                if (this.lianzhaoDialog) this.updateChart();
             },
         },
         beforeDestroy() {
@@ -621,20 +606,6 @@
 
 .main-row { margin-bottom: 20px; }
 
-.version-note {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-bottom: 14px;
-    padding: 12px 16px;
-    background: #fff8eb;
-    border: 1px solid #e8d5ae;
-    border-radius: 8px;
-    color: #76522b;
-    font-size: 13px;
-    line-height: 1.6;
-}
-.version-note a { color: #8b0000; }
 .input-note { margin: 0 0 12px; color: #716353; font-size: 12px; line-height: 1.7; }
 .mj-card-header { flex-wrap: wrap; }
 

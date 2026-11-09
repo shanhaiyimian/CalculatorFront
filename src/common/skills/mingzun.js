@@ -28,16 +28,11 @@ export const normalDamage = {
         * envWithWaifang(c),
     手大附魔: (c) => 0.3813 * c.面板攻击 * envWithWaifang(c),
     鞋大附魔: (c) => 0.4688 * c.面板攻击 * envWithWaifang(c),
-    橙戒指:   (c) => 11250 * envWithWaifang(c),
 };
 
 // ---------- 会心技能伤害 ----------
 export const critDamage = {
-    夺魄箭: (c) =>
-        1.9688 * (1 + 0.07 + 0.05 * c.chengwu)
-        * (c.面板攻击 + c.武器伤害 * 2)
-        * (1 + 0.2 * c.zhuyijipo)
-        * envWithWaifang(c) * critMul(c, 10),
+    夺魄箭: (c) => normalDamage.夺魄箭(c) * critMul(c, 10),
     // 单隐追：外防只吃 30% (1-0.7)
     单隐追: (c) =>
         2.7188 * (1 + 0.12) * 1.1 * (c.面板攻击 + c.武器伤害 * 3)
@@ -46,10 +41,7 @@ export const critDamage = {
         * envNoWaifang(c) * critMul(c, 40),
     // 双隐追：第一跳 + 第二跳
     双隐追: (c) => {
-        const first = 2.7188 * (1 + 0.12) * 1.1 * (c.面板攻击 + c.武器伤害 * 3)
-            * (1 + 0.2 * c.zhuyijipo)
-            * (1 - c.waifang / 100 * (1 - 0.7))
-            * envNoWaifang(c) * critMul(c, 40);
+        const first = critDamage.单隐追(c);
         const second = 2.17504 * (1 + 0.12) * c.面板攻击
             * (1 - c.waifang / 100 * (1 - 0.2))
             * envNoWaifang(c) * critMul(c);
@@ -59,7 +51,6 @@ export const critDamage = {
     百里追魂: (c) =>
         10.5875 * (c.面板攻击 + c.武器伤害 * 3.3)
         * envNoWaifang(c) * critMul(c),
-    手大附魔: (c) => 0.3813 * c.面板攻击 * envWithWaifang(c) * critMul(c),
-    鞋大附魔: (c) => 0.4688 * c.面板攻击 * envWithWaifang(c) * critMul(c),
-    橙戒指:   (c) => 11250 * envWithWaifang(c) * critMul(c),
+    手大附魔: (c) => normalDamage.手大附魔(c) * critMul(c),
+    鞋大附魔: (c) => normalDamage.鞋大附魔(c) * critMul(c),
 };

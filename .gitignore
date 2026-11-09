@@ -1,6 +1,9 @@
 .DS_Store
 node_modules
 /dist
+/V1.10/dist/
+__pycache__/
+*.py[cod]
 
 
 # local env files
