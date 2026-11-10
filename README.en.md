@@ -10,13 +10,15 @@ A Vue 2 application for comparing JX3 Fen Ying attributes, skill damage, skill s
 
 - **Fen Ying calculations:** enter player and target attributes, select buffs, talents, and damage reductions, and inspect normal and critical damage.
 - **Sequence analysis:** add, remove, or clear skills and view coefficients, total damage, and damage-share charts.
+- **Saved configuration and A/B comparison:** automatically save attributes, buffs, consumables, and sequences in the current browser, with a reset to defaults. Save two player-attribute snapshots and compare Sun Break expected damage against the same current target and buffs.
+- **Small screens:** collapsible navigation, stacked panels and charts, and dialogs that fit the viewport.
 - **Attribute gains:** use Sun Break (日破) with the currently selected buffs as the fixed reference, and list the expected damage gained per attribute point from highest to lowest.
 - **Consumable buffs:** choose food, medicine, enchants, wine, creative dishes, banquets, and perfume. Choices are mutually exclusive within a category; click the selected option again to clear it. Different categories stack according to the calculation rules.
 - **Fen Ying equipment effects:** the selectable waist effect adds 931 overcome rating. Hand enchant (19745), boot enchant (13164), streamlined ranged weapon (14118), and yellow-damage streamlined gloves (39429) deal fixed damage reduced only by the target\'s raw internal defense and general toughness; player buffs and critical hits do not amplify them. Orange-ring damage has been removed from the damage lists. The orange-weapon option retains its existing skill-coefficient bonus but no longer adds the Yuanhuo Changran (愿火长燃) damage proc.
 - **Optional RAG service:** upload documents, retrieve passages, and generate answers with source references. Its navigation entries are currently hidden, but the routes remain accessible.
 - **Legacy page:** `/mingzun` remains registered but contains historical skill content and unfinished items. It is not a fully supported current feature.
 
-The calculator runs in the browser and requires neither the Python service nor an API key. Reference expected damage currently does not subtract the target's critical resistance from critical-hit probability.
+The calculator runs in the browser and requires neither the Python service nor an API key. Reference expected damage uses effective critical-hit probability (critical chance minus target critical resistance, clamped to 0%–100%). See [calculation rules](docs/calculation-rules.md) for sources, verified behavior, and rules still awaiting calibration.
 
 ## Technology
 
@@ -60,6 +62,8 @@ The page starts with editable default attributes. Inputs use rating points, and 
 2. Enter critical-hit, critical-damage, overcome, and target defensive attributes as **rating points**, not percentages. Enter `0` for absent attributes.
 3. Choose whether to include the innate toughness of a non-tank specialization. Disable this option for training dummies, NPCs, or tank specializations.
 4. Select the applicable consumables, buffs, talents, and reductions, then inspect skill damage, sequences, and attribute gains. Update all inputs after changing equipment.
+
+Configuration stays in this browser and site origin; it is never uploaded. Clearing browser data removes saved settings. If browser storage is blocked, calculation remains available and the page reports that saving is unavailable. A/B snapshots contain only the five base player attributes. Changing the target or buffs recalculates both snapshots; this is not a full equipment simulator.
 
 Incomplete required inputs leave results at “待录入” (awaiting input) and disable the relevant calculation controls. “All non-critical” and “all critical” charts represent two calculation scenarios, not an actual combat critical-hit distribution.
 
@@ -117,16 +121,18 @@ The default service address is `http://127.0.0.1:8000`.
 | `npm ci` | Install frontend dependencies from the lockfile |
 | `npm run serve` | Start the frontend development server |
 | `npm run build` | Build production static files |
-| `npm run lint -- --no-fix` | Check code without automatically modifying files |
-| `npm run lint` | Check code and automatically fix supported issues |
+| `npm run lint` | Check code without automatically modifying files |
+| `npm run lint:fix` | Check code and automatically fix supported issues |
+| `npm test` | Run calculation, rounding-consistency, saved-configuration, and A/B comparison regression checks |
+| `npm run check` | Run lint, regression checks, and the production build in sequence |
 | `node scripts/check-fenying-attributes.cjs` | Run the existing Fen Ying attribute and sequence regression checks |
 | `python -X utf8 scripts/check-rag-contracts.py` | Check upload responses and chunk counts with in-memory substitutes, without accessing the real knowledge base |
 
-The regression script covers selected attribute conversions, input states, gains, and sequence rules. It does not validate every game mechanic or the RAG pipeline. There is currently no `npm test` script.
+The regression script covers selected attribute conversions, input states, gains, and sequence rules. It does not validate every game mechanic or the RAG pipeline. Run `npm run check` before submitting changes. Prettier, EditorConfig, and Git line-ending rules keep formatting consistent.
 
 ## Build and deployment
 
-After `npm run build`, deploy **`V1.10/dist/`** using a static HTTP server. The actual build output is not the root `dist/` directory. Assets use `publicPath: './'`, and navigation uses hash routing. See [vue.config.js](vue.config.js). Build output and Python bytecode caches are excluded from version control; rebuild before deployment. Calculator, legacy, and RAG pages load by route, and charts import only the required pie-chart modules.
+After `npm run build`, deploy **`V1.10/dist/`** using a static HTTP server. The actual build output is not the root `dist/` directory. Assets use `publicPath: './'`, and navigation uses hash routing. See [vue.config.js](vue.config.js). Build output and Python bytecode caches are excluded from version control; rebuild before deployment. Calculator, legacy, and RAG pages load by route, and charts import only the required pie-chart modules. Element UI registers only the components in use. The home page uses the compressed `src/assets/background.webp`. The original `src/assets/background.jpg` remains in the project as a backup, with no page reference; it is excluded from the bundle and is not served to users.
 
 The RAG service address is hardcoded as `http://127.0.0.1:8000` in `API_BASE` in [src/util/api.js](src/util/api.js); there is no `VUE_APP_*` configuration for it. For deployment on another machine, replace it with a backend address accessible to the browser and rebuild. In a browser, `127.0.0.1` refers to the visitor's own computer. An HTTPS frontend should use an HTTPS backend or a same-origin proxy.
 

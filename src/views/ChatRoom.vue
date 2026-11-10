@@ -9,10 +9,26 @@
           秋生生的AI
         </h2>
         <div class="header-actions">
-          <el-tag :type="backendStatus === 'ok' ? 'success' : 'danger'" size="small" effect="dark">
-            {{ backendStatus === 'ok' ? '后端在线' : backendStatus === 'checking' ? '检查中...' : '离线' }}
+          <el-tag
+            :type="backendStatus === 'ok' ? 'success' : 'danger'"
+            size="small"
+            effect="dark"
+          >
+            {{
+              backendStatus === "ok"
+                ? "后端在线"
+                : backendStatus === "checking"
+                ? "检查中..."
+                : "离线"
+            }}
           </el-tag>
-          <el-button size="mini" icon="el-icon-refresh" circle @click="checkBackend" title="刷新状态"></el-button>
+          <el-button
+            size="mini"
+            icon="el-icon-refresh"
+            circle
+            @click="checkBackend"
+            title="刷新状态"
+          ></el-button>
         </div>
       </div>
 
@@ -24,19 +40,33 @@
           <p class="empty-sub">支持 TXT / PDF / Markdown 文件</p>
         </div>
 
-        <div v-for="(msg, i) in messages" :key="i" class="message-item" :class="msg.role">
+        <div
+          v-for="(msg, i) in messages"
+          :key="i"
+          class="message-item"
+          :class="msg.role"
+        >
           <div class="message-avatar">
-            {{ msg.role === 'user' ? '🧑' : '🤖' }}
+            {{ msg.role === "user" ? "🧑" : "🤖" }}
           </div>
           <div class="message-bubble">
             <div class="message-content" v-html="renderedContent(msg)"></div>
             <!-- 来源引用 -->
-            <div v-if="msg.sources && msg.sources.length" class="message-sources">
+            <div
+              v-if="msg.sources && msg.sources.length"
+              class="message-sources"
+            >
               <el-divider content-position="left">📎 引用来源</el-divider>
-              <div v-for="(src, si) in msg.sources" :key="si" class="source-item">
+              <div
+                v-for="(src, si) in msg.sources"
+                :key="si"
+                class="source-item"
+              >
                 <el-tag size="mini" type="info">#{{ si + 1 }}</el-tag>
                 <span class="source-file">{{ src.source }}</span>
-                <span class="source-score">(相似度: {{ (1 - src.score).toFixed(2) }})</span>
+                <span class="source-score"
+                  >(相似度: {{ (1 - src.score).toFixed(2) }})</span
+                >
               </div>
             </div>
           </div>
@@ -80,7 +110,14 @@
       <el-card shadow="hover">
         <div slot="header">
           <span>📚 知识库</span>
-          <el-button size="mini" type="text" style="float:right" icon="el-icon-refresh" @click="loadDocs">刷新</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            style="float: right"
+            icon="el-icon-refresh"
+            @click="loadDocs"
+            >刷新</el-button
+          >
         </div>
         <div v-if="docsLoading" class="info-loading">加载中...</div>
         <div v-else-if="documents.length === 0" class="info-empty">
@@ -95,8 +132,12 @@
               <span v-else>📃</span>
             </div>
             <div class="doc-info">
-              <div class="doc-name" :title="doc.filename">{{ doc.filename }}</div>
-              <div class="doc-meta">{{ doc.chunks }} 个片段 · {{ doc.created_at }}</div>
+              <div class="doc-name" :title="doc.filename">
+                {{ doc.filename }}
+              </div>
+              <div class="doc-meta">
+                {{ doc.chunks }} 个片段 · {{ doc.created_at }}
+              </div>
             </div>
           </div>
         </div>
@@ -106,98 +147,105 @@
 </template>
 
 <script>
-import { chat, healthCheck, getDocuments } from '@/util/api'
+import { chat, healthCheck, getDocuments } from "@/util/api";
 
 export default {
-  name: 'ChatRoom',
+  name: "ChatRoom",
   data() {
     return {
-      question: '',
+      question: "",
       messages: [],
       loading: false,
-      backendStatus: 'checking',
+      backendStatus: "checking",
       documents: [],
       docsLoading: false,
-    }
+    };
   },
   mounted() {
-    this.checkBackend()
-    this.loadDocs()
+    this.checkBackend();
+    this.loadDocs();
     // 启动后自动问候
     setTimeout(() => {
       this.messages.push({
-        role: 'assistant',
-        content: '你好！我是秋生的AI小助手。\n\n请先上传文档（支持 PDF / TXT / Markdown），然后就可以向我提问了。我会从你上传的文档中检索相关信息来回答。',
-      })
-    }, 500)
+        role: "assistant",
+        content:
+          "你好！我是秋生的AI小助手。\n\n请先上传文档（支持 PDF / TXT / Markdown），然后就可以向我提问了。我会从你上传的文档中检索相关信息来回答。",
+      });
+    }, 500);
   },
   methods: {
     async checkBackend() {
-      this.backendStatus = 'checking'
-      const result = await healthCheck()
-      this.backendStatus = result.status === 'ok' ? 'ok' : 'offline'
+      this.backendStatus = "checking";
+      const result = await healthCheck();
+      this.backendStatus = result.status === "ok" ? "ok" : "offline";
     },
 
     async loadDocs() {
-      this.docsLoading = true
+      this.docsLoading = true;
       try {
-        const data = await getDocuments()
-        this.documents = data.documents || []
+        const data = await getDocuments();
+        this.documents = data.documents || [];
       } catch {
         // 后端可能未启动
       } finally {
-        this.docsLoading = false
+        this.docsLoading = false;
       }
     },
 
     async sendMessage() {
-      const q = this.question.trim()
-      if (!q || this.loading) return
+      const q = this.question.trim();
+      if (!q || this.loading) return;
 
-      this.messages.push({ role: 'user', content: q })
-      this.question = ''
-      this.loading = true
+      this.messages.push({ role: "user", content: q });
+      this.question = "";
+      this.loading = true;
 
       try {
-        const res = await chat(q)
+        const res = await chat(q);
         this.messages.push({
-          role: 'assistant',
-          content: res.answer || '抱歉，没有得到回答。',
+          role: "assistant",
+          content: res.answer || "抱歉，没有得到回答。",
           sources: res.sources || [],
-        })
+        });
       } catch (err) {
         this.messages.push({
-          role: 'assistant',
+          role: "assistant",
           content: `❌ 请求失败: ${err.message}\n\n请确认后端服务已启动（运行 start_rag_server.bat）`,
-        })
+        });
       } finally {
-        this.loading = false
-        this.$nextTick(() => this.scrollToBottom())
+        this.loading = false;
+        this.$nextTick(() => this.scrollToBottom());
       }
     },
 
     renderedContent(msg) {
       // 简单的 Markdown 转 HTML（支持换行、粗体、代码块）
-      let text = msg.content || ''
+      let text = msg.content || "";
       // 转义 HTML
-      text = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      text = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
       // 代码块 ```code```
-      text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+      text = text.replace(
+        /```(\w*)\n?([\s\S]*?)```/g,
+        "<pre><code>$2</code></pre>"
+      );
       // 行内代码 `code`
-      text = text.replace(/`([^`]+)`/g, '<code>$1</code>')
+      text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
       // 粗体 **text**
-      text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
       // 换行
-      text = text.replace(/\n/g, '<br>')
-      return text
+      text = text.replace(/\n/g, "<br>");
+      return text;
     },
 
     scrollToBottom() {
-      const el = this.$refs.messageList
-      if (el) el.scrollTop = el.scrollHeight
+      const el = this.$refs.messageList;
+      if (el) el.scrollTop = el.scrollHeight;
     },
   },
-}
+};
 </script>
 
 <style scoped>
@@ -382,8 +430,16 @@ export default {
 }
 
 @keyframes pulse {
-  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
-  40% { opacity: 1; transform: scale(1); }
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .thinking-text {

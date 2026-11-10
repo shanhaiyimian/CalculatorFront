@@ -1,0 +1,6 @@
+node_modules/
+dist/
+V1.10/dist/
+package-lock.json
+rag-server/data/
+rag-server/knowledge/

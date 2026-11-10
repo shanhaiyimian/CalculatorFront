@@ -1,20 +1,17 @@
 <template>
-    <div class="appMain">
-        <router-view>
-            
-        </router-view>
-    </div>
+  <main class="appMain">
+    <router-view> </router-view>
+  </main>
 </template>
 
 <script>
-    export default {
-        
-    }
+export default {};
 </script>
 
 <style scoped>
-.appMain{
-    display: flex;
-    flex: 1;
-    }
+.appMain {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
 </style>

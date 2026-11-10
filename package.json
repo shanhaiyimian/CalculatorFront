@@ -5,7 +5,10 @@
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
-    "lint": "vue-cli-service lint"
+    "lint": "vue-cli-service lint --no-fix",
+    "lint:fix": "vue-cli-service lint --fix",
+    "test": "node scripts/check-fenying-attributes.cjs && node scripts/check-fenying-storage.cjs",
+    "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "core-js": "^3.8.3",
